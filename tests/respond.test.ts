@@ -239,6 +239,17 @@ describe("conversation flow", () => {
     });
   });
 
+  it("does not save a lone line from an earlier step as the answer", async () => {
+    const model = scriptedModel([
+      { toolCall: { name: "checkStock", input: { query: "gayo" } }, text: "Sebentar, saya cek stoknya dulu." },
+      { text: "" },
+    ]);
+
+    await send(deps(model), "gayo ready?");
+
+    expect(store.messages.map((m) => m.role)).toEqual(["user"]);
+  });
+
   it("sends earlier messages as history and keeps instructions out of the messages", async () => {
     await send(deps(scriptedModel([{ text: "Halo! Ada yang bisa dibantu?" }])), "halo");
     const model = scriptedModel([{ text: "Bisa, kak." }]);

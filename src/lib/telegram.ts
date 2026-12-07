@@ -78,7 +78,11 @@ export async function handleTelegramUpdate(deps: RespondDeps, api: TelegramApi, 
 
   let answer = "";
   try {
-    answer = replyText(await reply.result.steps);
+    const steps = await reply.result.steps;
+    answer = replyText(steps);
+    // The earlier lines are extras. If they would push the reply past the
+    // limit, send the last step alone so the answer itself isn't cut.
+    if (answer.length > TELEGRAM_MAX_TEXT) answer = replyText(steps.slice(-1));
   } catch (error) {
     console.error("telegram model reply failed", error);
   }

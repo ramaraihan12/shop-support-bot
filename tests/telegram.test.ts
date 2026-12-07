@@ -62,6 +62,32 @@ describe("handleTelegramUpdate", () => {
     expect(sent).toEqual([{ chatId: 4242, text: "Sebentar, saya cek dulu.\n\nGayo Wine masih ada, Rp135.000." }]);
   });
 
+  it("apologises instead of sending only the line from before the tool call", async () => {
+    const { api, sent } = fakeApi();
+    const model = scriptedModel([
+      { toolCall: { name: "checkStock", input: { query: "gayo" } }, text: "Sebentar, saya cek dulu." },
+      { text: "" },
+    ]);
+
+    await handleTelegramUpdate(deps(model), api, update("stok gayo ada?"));
+
+    expect(sent[0]?.text).toContain("sistem kami sedang bermasalah");
+  });
+
+  it("drops the earlier lines rather than let Telegram's limit cut the answer", async () => {
+    const { api, sent } = fakeApi();
+    const answer = `Gayo Wine masih ada. ${"Detail. ".repeat(508)}`.trim();
+    const model = scriptedModel([
+      { toolCall: { name: "checkStock", input: { query: "gayo" } }, text: "Sebentar, saya cek dulu." },
+      { text: answer },
+    ]);
+
+    await handleTelegramUpdate(deps(model), api, update("stok gayo ada?"));
+
+    expect(answer.length).toBeLessThanOrEqual(4096);
+    expect(sent[0]?.text).toBe(answer);
+  });
+
   it("sends the ticket status line along with a reply that promises a ticket", async () => {
     const { api, sent } = fakeApi();
     const model = scriptedModel([{ text: "Tiket Anda telah dibuat dengan kode TKT-20261121-001." }]);

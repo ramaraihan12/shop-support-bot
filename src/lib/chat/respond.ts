@@ -93,9 +93,11 @@ export async function respond(deps: RespondDeps, incoming: IncomingMessage): Pro
 /**
  * The whole reply, every step's text. Small models often write a line before
  * they call a tool ("Sebentar, saya cek dulu"), and the web chat streams that
- * line too, but the result's `text` only holds the last step.
+ * line too, but the result's `text` only holds the last step. Empty when the
+ * last step has no text, since a "let me check" line alone is not an answer.
  */
 export function replyText(steps: ReadonlyArray<{ text: string }>): string {
+  if (!steps.at(-1)?.text.trim()) return "";
   return steps
     .map((step) => step.text.trim())
     .filter(Boolean)
