@@ -50,6 +50,18 @@ describe("handleTelegramUpdate", () => {
     expect(store.conversations[0]).toMatchObject({ channel: "telegram", externalId: "4242" });
   });
 
+  it("also sends what the model said before it called a tool", async () => {
+    const { api, sent } = fakeApi();
+    const model = scriptedModel([
+      { toolCall: { name: "checkStock", input: { query: "gayo" } }, text: "Sebentar, saya cek dulu." },
+      { text: "Gayo Wine masih ada, Rp135.000." },
+    ]);
+
+    await handleTelegramUpdate(deps(model), api, update("stok gayo ada?"));
+
+    expect(sent).toEqual([{ chatId: 4242, text: "Sebentar, saya cek dulu.\n\nGayo Wine masih ada, Rp135.000." }]);
+  });
+
   it("sends the ticket status line along with a reply that promises a ticket", async () => {
     const { api, sent } = fakeApi();
     const model = scriptedModel([{ text: "Tiket Anda telah dibuat dengan kode TKT-20261121-001." }]);

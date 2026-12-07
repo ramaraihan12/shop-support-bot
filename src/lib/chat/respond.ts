@@ -91,6 +91,18 @@ export async function respond(deps: RespondDeps, incoming: IncomingMessage): Pro
 }
 
 /**
+ * The whole reply, every step's text. Small models often write a line before
+ * they call a tool ("Sebentar, saya cek dulu"), and the web chat streams that
+ * line too, but the result's `text` only holds the last step.
+ */
+export function replyText(steps: ReadonlyArray<{ text: string }>): string {
+  return steps
+    .map((step) => step.text.trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/**
  * Small local models skip the search tool now and then and answer policy
  * questions from memory. Handing them the closest sections up front keeps
  * those answers grounded; the tool is still there for follow-up searches.
@@ -139,8 +151,9 @@ function streamModelReply(
       listTicketCodes: () => deps.store.listTicketCodes(conversation.id),
     }),
     providerOptions: deps.providerOptions,
-    onEnd: async ({ text: answer, toolCalls }) => {
-      if (!answer.trim()) return;
+    onEnd: async ({ steps, toolCalls }) => {
+      const answer = replyText(steps);
+      if (!answer) return;
       await deps.store.saveMessage(conversation.id, {
         role: "assistant",
         content: answer,

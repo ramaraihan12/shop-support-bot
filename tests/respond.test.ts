@@ -224,6 +224,21 @@ describe("conversation flow", () => {
     ]);
   });
 
+  it("saves what the bot said before a tool call, not only the last step", async () => {
+    const model = scriptedModel([
+      { toolCall: { name: "checkStock", input: { query: "gayo" } }, text: "Sebentar, saya cek stoknya dulu." },
+      { text: "Gayo ready, Rp135.000." },
+    ]);
+
+    await send(deps(model), "gayo ready?");
+
+    expect(store.messages.at(-1)).toMatchObject({
+      role: "assistant",
+      content: "Sebentar, saya cek stoknya dulu.\n\nGayo ready, Rp135.000.",
+      toolCalls: ["checkStock"],
+    });
+  });
+
   it("sends earlier messages as history and keeps instructions out of the messages", async () => {
     await send(deps(scriptedModel([{ text: "Halo! Ada yang bisa dibantu?" }])), "halo");
     const model = scriptedModel([{ text: "Bisa, kak." }]);
