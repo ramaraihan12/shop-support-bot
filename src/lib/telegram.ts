@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { replies } from "@/lib/chat/replies";
-import { respond, type RespondDeps } from "@/lib/chat/respond";
+import { replyText, respond, type RespondDeps } from "@/lib/chat/respond";
 
 const TELEGRAM_MAX_TEXT = 4096;
 
@@ -78,7 +78,7 @@ export async function handleTelegramUpdate(deps: RespondDeps, api: TelegramApi, 
 
   let answer = "";
   try {
-    answer = (await reply.result.text).trim();
+    answer = replyText(await reply.result.steps);
   } catch (error) {
     console.error("telegram model reply failed", error);
   }
